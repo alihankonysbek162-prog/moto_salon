@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOTO ALMATY | Gear & Bikes</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Russo+One&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+    <style>
+        /* --- ТЕМА: URBAN RACING (Контрастная) --- */
+        :root {
+            --bg-dark: #121212;
+            --bg-panel: #1e1e1e;
+            --accent: #ff3d00; /* Яркий оранжевый */
+            --text-main: #e0e0e0;
+            --text-dim: #a0a0a0;
+            --border: #333;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+        }
+
+        h1, h2, h3, .brand {
+            font-family: 'Russo One', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- Хедер --- */
+        header {
+            background: rgba(18, 18, 18, 0.95);
+            border-bottom: 2px solid var(--accent);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: center; /* Центрируем лого */
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 2rem;
+            color: white;
+        }
+        .brand span { color: var(--accent); }
+
+        /* --- Hero Section --- */
+        .hero {
+            height: 50vh;
+            background: linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 100%), 
+                        url('https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero-content h1 {
+            font-size: 3.5rem;
+            margin: 0;
+            text-shadow: 3px 3px 0px var(--accent);
+            font-style: italic;
+        }
+
+        /* --- Магазины (Сетка) --- */
+        section { padding: 60px 20px; max-width: 1200px; margin: 0 auto; }
+
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 50px;
+            color: white;
+        }
+        .section-title span { color: var(--accent); }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            align-items: start;
+        }
+
+        .shop-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .shop-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(255, 61, 0, 0.3);
+        }
+
+        .shop-img {
+            height: 200px;
+            width: 100%;
+            object-fit: cover;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .shop-body { padding: 20px; flex-grow: 1; }
+
+        .shop-body h3 { margin: 0 0 10px 0; font-size: 1.3rem; color: white; }
+        
+        .shop-desc { font-size: 0.9rem; color: #ccc; margin-bottom: 15px; line-height: 1.4; }
+        
+        .shop-meta {
+            font-size: 0.85rem;
+            background: #252525;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .shop-meta strong { color: var(--accent); display: block; margin-bottom: 3px; }
+
+        .btn-ride {
+            width: 100%;
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            padding: 12px;
+            font-family: 'Russo One', sans-serif;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-ride:hover {
+            background: var(--accent);
+            color: black;
+        }
+
+        /* --- Карта --- */
+        .map-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            background: var(--bg-panel);
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .controls {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        #map-box {
+            flex: 2;
+            height: 650px;
+            min-width: 300px;
+            border: 4px solid #fff; /* Белая рамка для стиля чертежа */
+        }
+
+        #map { 
+            height: 100%; 
+            width: 100%;
+            /* Фильтр для эффекта чертежа */
+            filter: grayscale(100%) contrast(110%) brightness(95%);
+        }
+        
+        /* Фон под картой (видно при загрузке) */
+        .leaflet-container { background: #ddd; }
+        
+        .control-panel {
+            background: #121212;
+            padding: 20px;
+            border-left: 4px solid var(--accent);
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            background: #2a2a2a;
+            color: white;
+            border: none;
+            margin-top: 15px;
+            font-size: 1rem;
+            font-family: 'Roboto', sans-serif;
+            outline: none;
+        }
+
+        /* Дашборд статистики (3 колонки) */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 25px;
+            display: none; 
+        }
+
+        .stat-row {
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 3px solid transparent;
+        }
+
+        .stat-row.moto { border-color: var(--accent); }
+        .stat-row.bus { border-color: #2196f3; }
+        .stat-row.walk { border-color: #4caf50; }
+
+        .stat-icon { font-size: 1.5rem; width: 40px; text-align: center; }
+        .stat-info { text-align: right; }
+        .stat-time { font-family: 'Russo One'; font-size: 1.2rem; color: white; display: block; }
+        .stat-dist { font-size: 0.8rem; color: var(--text-dim); }
+
+        .btn-modal {
+            margin-top: 20px;
+            width: 100%;
+            padding: 15px;
+            background: #333;
+            border: 1px solid #555;
+            color: white;
+            font-weight: bold;
+            font-family: 'Russo One';
+            cursor: pointer;
+            display: none;
+        }
+        .btn-modal:hover { background: #444; }
+
+        /* --- Футер --- */
+        footer {
+            background: #000;
+            text-align: center;
+            padding: 40px 20px;
+            border-top: 2px solid var(--accent);
+            color: #888;
+            margin-top: 50px;
+        }
+        
+        .footer-info {
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+        
+        .footer-info strong { color: white; }
+
+        /* --- Модальное окно --- */
+        .modal-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-box {
+            background: white; /* Светлый фон для текста */
+            color: black;
+            width: 90%; max-width: 500px; max-height: 80vh;
+            padding: 20px;
+            display: flex; flex-direction: column;
+            border-radius: 5px;
+        }
+        .modal-list { overflow-y: auto; flex-grow: 1; margin-top: 15px; }
+        .step-row { border-bottom: 1px solid #eee; padding: 10px 0; display: flex; font-size: 0.9rem;}
+        .step-icon { margin-right: 10px; font-weight: bold; color: var(--accent); }
+
+    </style>
+</head>
+<body>
+
+    <div id="routeModal" class="modal-bg">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0;">ЛЕГЕНДА МАРШРУТА</h3>
+                <button onclick="closeModal()" style="background:none; border:none; font-size:2rem; cursor:pointer;">&times;</button>
+            </div>
+            <div class="modal-list" id="modalContent"></div>
+        </div>
+    </div>
+
+    <header>
+        <div class="container">
+            <div class="brand">MOTO<span>ALMATY</span></div>
+        </div>
+    </header>
+
+    <div class="hero">
+        <div class="hero-content">
+            <h1>RIDE OR DIE</h1>
+        </div>
+    </div>
+
+    <section>
+        <h2 class="section-title">Мотомагазины <span>города Алматы</span></h2>
+        
+        <div class="shop-grid">
+            
+            <div class="shop-card">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUnkutRds1IrF0RP9l3tAlMJ07NYrQ1oDs7g&s" class="shop-img" alt="Harley">
+                <div class="shop-body">
+                    <h3>Harley-Davidson Almaty</h3>
+                    <p class="shop-desc">Официальный дилер легендарных американских мотоциклов. Дух свободы в каждой детали.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Cruisers, Touring, Street, Одежда, Тюнинг.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (727) 333 55 88<br>пр. Аль-Фараби, 77/8
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(0)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&q=80&w=1000" class="shop-img" alt="KTM">
+                <div class="shop-body">
+                    <h3>Eurasia Motor (KTM/BMW)</h3>
+                    <p class="shop-desc">Премиальные европейские бренды. Лучшее для бездорожья и путешествий.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Эндуро, Тур-эндуро, Спортбайки, Экипировка BMW.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (777) 111 22 33<br>Кульджинский тракт, 4
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(1)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://images.unsplash.com/photo-1625043484550-df60256f6ea5?auto=format&fit=crop&q=80&w=1000" class="shop-img" alt="Yamaha">
+                <div class="shop-body">
+                    <h3>Yamaha Motor</h3>
+                    <p class="shop-desc">Японская надежность и скорость. Широкий выбор техники для любых задач.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Мотоциклы, Скутеры, Квадроциклы, Гидроциклы.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (727) 222 44 55<br>пр. Рыскулова, 130
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(2)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&q=80&w=1000" class="shop-img" alt="Ducati">
+                <div class="shop-body">
+                    <h3>Ducati Almaty</h3>
+                    <p class="shop-desc">Итальянская страсть и дизайн. Эксклюзивные мотоциклы для ценителей.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Panigale, Monster, Diavel, Multistrada.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (701) 999 88 77<br>ул. Майлина, 79
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(3)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&q=80&w=1000" class="shop-img" alt="Gear">
+                <div class="shop-body">
+                    <h3>Pro Moto</h3>
+                    <p class="shop-desc">Всё для безопасности райдера. Крупнейший магазин экипировки.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Шлемы (AGV, Shoei), Куртки, Перчатки, Мотоботы.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (747) 555 66 77<br>пр. Гагарина, 236
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(4)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://images.unsplash.com/photo-1599819811279-d5ad9cccf838?auto=format&fit=crop&q=80&w=1000" class="shop-img" alt="Honda">
+                <div class="shop-body">
+                    <h3>Honda Kazakhstan</h3>
+                    <p class="shop-desc">Технологичность и комфорт. Легендарные мотоциклы Gold Wing и Africa Twin.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Городские, Туристические, Кроссовые мотоциклы.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (727) 333 11 22<br>пр. Райымбека, 115
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(5)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://moto-magazine.ru/minsk_r250_1.jpg" class="shop-img" alt="Satti">
+                <div class="shop-body">
+                    <h3>Satti Moto</h3>
+                    <p class="shop-desc">Доступная мототехника и огромный выбор запчастей. Бюджетные решения.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Китайские мотоциклы, Мопеды, Расходники, Запчасти.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (707) 123 45 67<br>ТЦ "Car City", 3 ярус
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(6)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+            <div class="shop-card">
+                <img src="https://sportishka.com/uploads/posts/2022-08/1660246711_1-sportishka-com-p-strit-moto-krasivo-foto-1.jpg" class="shop-img" alt="Drive">
+                <div class="shop-body">
+                    <h3>Мотосалон "Drive"</h3>
+                    <p class="shop-desc">Мультибрендовый салон с техникой для активного отдыха.</p>
+                    <div class="shop-meta">
+                        <strong>🛠️ Ассортимент:</strong> Питбайки, Эндуро, Квадроциклы, Аксессуары.<br><br>
+                        <strong>📞 Контакты:</strong> +7 (775) 987 65 43<br>ул. Жандосова, 58
+                    </div>
+                    <button class="btn-ride" onclick="buildRouteTo(7)">ПРОЛОЖИТЬ ПУТЬ</button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <section>
+        <h2 class="section-title">СИСТЕМА <span>НАВИГАЦИИ</span></h2>
+        <div class="map-wrapper">
+            <div class="controls">
+                <div class="control-panel">
+                    <p style="color:var(--text-dim); margin:0;">ТОЧКА СБОРА (START):</p>
+                    <h2 style="margin:5px 0; color:white;">АВТОВОКЗАЛ САЙРАН</h2>
+                    <hr style="border:0; border-top:1px solid #333;">
+                    
+                    <label style="color:var(--text-dim);">ЦЕЛЬ ПОЕЗДКИ:</label>
+                    <select id="destSelect" onchange="buildRouteTo(this.value)">
+                        <option value="" disabled selected>-- ВЫБЕРИ МАГАЗИН --</option>
+                        <option value="0">Harley-Davidson</option>
+                        <option value="1">Eurasia Motor</option>
+                        <option value="2">Yamaha Motor</option>
+                        <option value="3">Ducati Almaty</option>
+                        <option value="4">Pro Moto</option>
+                        <option value="5">Honda</option>
+                        <option value="6">Satti Moto</option>
+                        <option value="7">Moto Drive</option>
+                    </select>
+
+                    <div id="stats" class="dashboard">
+                        
+                        <div class="stat-row moto">
+                            <div class="stat-icon">🏍️</div>
+                            <div class="stat-info">
+                                <span class="stat-time" id="timeMoto">--</span>
+                                <span class="stat-dist" id="distMoto">-- км</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-row bus">
+                            <div class="stat-icon">🚌</div>
+                            <div class="stat-info">
+                                <span class="stat-time" id="timeBus">--</span>
+                                <span class="stat-dist">Автобус</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-row walk">
+                            <div class="stat-icon">🚶</div>
+                            <div class="stat-info">
+                                <span class="stat-time" id="timeWalk">--</span>
+                                <span class="stat-dist">Пешком</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <button id="modalBtn" class="btn-modal" onclick="openModal()">ПОКАЗАТЬ ПУТЬ ТЕКСТОМ</button>
+                </div>
+            </div>
+            <div id="map-box">
+                <div id="map"></div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-info">
+            <h3 style="color:var(--accent);">MOTOALMATY PROJECT</h3>
+            <p>
+                Разработка: <strong>Конысбек Алихан</strong><br>
+                Учебное заведение: <strong>КазГАСА</strong><br>
+                Группа: <strong>ГиК 22-1</strong>
+            </p>
+            <p style="font-size:0.8rem; margin-top:20px;">© 2025 Все права защищены.</p>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+    <script>
+        // Координаты автовокзала Сайран
+        const startPoint = { lat: 43.2435, lng: 76.8645 };
+
+        // 8 Магазинов
+        const shops = [
+            { id: 0, lat: 43.2205, lng: 76.9315, name: "Harley-Davidson" }, 
+            { id: 1, lat: 43.3400, lng: 77.0150, name: "Eurasia Motor" }, 
+            { id: 2, lat: 43.2750, lng: 76.9100, name: "Yamaha Motor" }, 
+            { id: 3, lat: 43.3050, lng: 77.0000, name: "Ducati Almaty" }, 
+            { id: 4, lat: 43.2050, lng: 76.8950, name: "Pro Moto" }, 
+            { id: 5, lat: 43.2650, lng: 76.9200, name: "Honda" }, 
+            { id: 6, lat: 43.2450, lng: 76.8500, name: "Satti Moto" }, 
+            { id: 7, lat: 43.2180, lng: 76.8750, name: "Moto Drive" } 
+        ];
+
+        // Карта (СВЕТЛАЯ)
+        var map = L.map('map').setView([43.2435, 76.8645], 12);
+        
+        // Используем стандартный OSM с фильтром
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Иконки
+        var startIcon = L.divIcon({
+            className: 'custom-div-icon',
+            html: "<div style='background-color:#ff3d00; width:15px; height:15px; border-radius:50%; border:2px solid black;'></div>",
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+
+        var finishIcon = L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-black.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+        });
+
+        // Маркер старта
+        L.marker([startPoint.lat, startPoint.lng], {icon: startIcon})
+            .addTo(map)
+            .bindPopup("<b>АВТОВОКЗАЛ САЙРАН</b><br>СТАРТ");
+
+        // Маркеры магазинов
+        shops.forEach(s => {
+            L.marker([s.lat, s.lng], {icon: finishIcon})
+                .addTo(map)
+                .bindPopup(`<b>${s.name}</b><br><button onclick="buildRouteTo(${s.id})" style="background:black; color:white; border:none; padding:5px; cursor:pointer;">МАРШРУТ</button>`);
+        });
+
+        // Маршрутизация
+        var routingControl = null;
+        var currentSteps = [];
+
+        function buildRouteTo(id) {
+            document.getElementById('destSelect').value = id;
+            var dest = shops.find(x => x.id == id);
+            
+            // Скролл
+            document.querySelector('.map-wrapper').scrollIntoView({ behavior: 'smooth' });
+
+            if (routingControl) map.removeControl(routingControl);
+
+            routingControl = L.Routing.control({
+                waypoints: [L.latLng(startPoint.lat, startPoint.lng), L.latLng(dest.lat, dest.lng)],
+                routeWhileDragging: false,
+                language: 'ru',
+                lineOptions: {
+                    styles: [{color: '#ff3d00', opacity: 0.9, weight: 5}] // Оранжевая линия
+                },
+                createMarker: function() { return null; },
+                show: false 
+            }).on('routesfound', function(e) {
+                var summary = e.routes[0].summary;
+                
+                // РАСЧЕТЫ
+                var distKm = (summary.totalDistance / 1000).toFixed(1);
+                var timeCarMin = Math.round(summary.totalTime / 60);
+                
+                // Мотоцикл
+                var timeMoto = Math.round(timeCarMin * 0.9);
+                if(timeMoto < 1) timeMoto = 1;
+
+                // Автобус
+                var timeBus = Math.round(timeCarMin * 1.5 + 15);
+                
+                // Пешком
+                var timeWalkMin = Math.round((distKm / 5) * 60);
+                var timeWalkStr = timeWalkMin > 60 ? (Math.floor(timeWalkMin/60) + "ч " + timeWalkMin%60 + "м") : timeWalkMin + " мин";
+
+                // Вставка данных
+                document.getElementById('stats').style.display = 'grid';
+                
+                document.getElementById('timeMoto').innerText = timeMoto + " мин";
+                document.getElementById('distMoto').innerText = distKm + " км";
+                
+                document.getElementById('timeBus').innerText = "~" + timeBus + " мин";
+                
+                document.getElementById('timeWalk').innerText = timeWalkStr;
+                
+                document.getElementById('modalBtn').style.display = 'block';
+                
+                currentSteps = e.routes[0].instructions;
+            }).addTo(map);
+        }
+
+        // Модальное окно
+        function openModal() {
+            if (!currentSteps.length) return;
+            
+            var container = document.getElementById('modalContent');
+            container.innerHTML = "";
+
+            currentSteps.forEach(step => {
+                let icon = "⬆";
+                if(step.type.includes('Right')) icon = "➡";
+                if(step.type.includes('Left')) icon = "⬅";
+                if(step.type.includes('Dest')) icon = "🏁";
+
+                let row = document.createElement('div');
+                row.className = 'step-row';
+                row.innerHTML = `<div class="step-icon">${icon}</div><div style="flex-grow:1;">${step.text}</div><div style="color:#888; font-size:0.8rem; margin-left:10px;">${step.distance}м</div>`;
+                container.appendChild(row);
+            });
+
+            document.getElementById('routeModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('routeModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
